@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Pouria Jamali. SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split Refund Reconciliation</title>
+<style>
+:root { color-scheme: light; --ink:#152823; --muted:#506359; --line:#d6ded6; --paper:#f6f7f1; --accent:#125344; --alert:#8c2e1c; --alert-bg:#fcefe8 }
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+main { max-width:1080px; margin:auto; padding:52px 26px }
+h1 { font-size:clamp(2rem,6vw,3.7rem); line-height:1.05; letter-spacing:-.055em; margin:.2em 0 }
+h2 { font-size:1.2rem; margin:0 0 .7rem }
+p { color:var(--muted); margin:.35rem 0 }
+.kicker { font-size:.8rem; text-transform:uppercase; letter-spacing:.12em; color:var(--accent); font-weight:700 }
+.summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:28px 0 }
+.card, section { padding:18px; border:1px solid var(--line); border-radius:12px; background:white }
+.card strong { display:block; margin-top:.35rem; font-size:1.45rem; line-height:1.2 }
+section + section { margin-top:16px }
+.table { overflow-x:auto }
+table { width:100%; min-width:600px; border-collapse:collapse; font-variant-numeric:tabular-nums }
+th,td { text-align:left; padding:10px; border-bottom:1px solid var(--line); vertical-align:top }
+tr.issue { background:var(--alert-bg) }
+tr.issue td:last-child, strong.alert { color:var(--alert) }
+tbody tr:last-child td { border-bottom:0 }
+label { display:inline-flex; align-items:center; gap:.5rem; margin-bottom:10px }
+input { accent-color:var(--accent); width:1.1rem; height:1.1rem }
+summary { cursor:pointer; color:var(--accent) }
+pre { background:#edf3ed; padding:12px; overflow:auto; max-height:23rem; border-radius:8px; font-size:.82rem }
+:focus-visible { outline:3px solid #216c54; outline-offset:3px }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Payments engineering lab · synthetic data</p>
+  <h1>Split Refund Reconciliation</h1>
+  <p>Compare expected refund debits with the PSP report, split by split.</p>
+</header>
+<div class="summary" id="summary" aria-label="Reconciliation summary"></div>
+<section aria-labelledby="title">
+  <h2 id="title">Account comparison</h2>
+  <label><input type="checkbox" id="differences"> Show differences only</label>
+  <div class="table"><table>
+    <thead><tr><th scope="col">Account / split</th><th scope="col">Expected</th><th scope="col">PSP reported</th><th scope="col">Delta</th><th scope="col">Finding</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</section>
+<section><h2>Input evidence</h2><p id="evidence"></p>
+<details><summary>Inspect CLI JSON</summary><pre id="json"></pre></details></section>
+</main>
+<script type="application/json" id="report">/* REPORT_JSON */</script>
+<script>
+"use strict";
+const source = document.querySelector("#report").textContent.trim();
+const report = JSON.parse(source);
+const node = (tag, text) => {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+};
+const format = (minor, currency) => currency === "EUR"
+  ? new Intl.NumberFormat("en-IE", { style:"currency", currency }).format(minor / 100)
+  : minor.toLocaleString("en") + " " + currency + " minor units";
+const summary = document.querySelector("#summary");
+function card(label, value, alert = false) {
+  const div = node("div", "");
+  div.className = "card";
+  const strong = node("strong", value);
+  if (alert) strong.className = "alert";
+  div.append(node("span", label), strong);
+  summary.append(div);
+}
+const count = report.comparisons.filter(x => x.deltaMinor !== 0).length;
+card("Totals-only check", report.status === "incomplete" ? "Incomplete" : report.totalOnlyPass ? "Passed" : "Differences");
+card("Account-level result", report.status === "matched" ? "Matched" : report.status === "incomplete" ? "Incomplete" : count + " differences", report.status !== "matched");
+const rows = document.querySelector("#rows");
+const filter = document.querySelector("#differences");
+function render() {
+  rows.replaceChildren();
+  for (const item of report.comparisons) {
+    if (filter.checked && item.deltaMinor === 0) continue;
+    const tr = node("tr", "");
+    if (item.deltaMinor !== 0) tr.className = "issue";
+    const key = item.key;
+    const cell = node("td", "");
+    cell.append(node("strong", key.account), node("p", key.operationReference + " / " + key.splitReference));
+    const finding = node("td", item.reason.replaceAll("-", " "));
+    if (item.expectedLines.length || item.reportRows.length) {
+      const details = node("details", "");
+      details.append(node("summary", "Rows"), node("pre", JSON.stringify({
+        expected: item.expectedLines, reported: item.reportRows
+      }, null, 2)));
+      finding.append(details);
+    }
+    tr.append(cell, ...[item.expectedMinor, item.actualMinor, item.deltaMinor].map(
+      value => node("td", format(value, key.currency))), finding);
+    rows.append(tr);
+  }
+  if (!rows.children.length) {
+    const cell = node("td", "No rows match this view.");
+    cell.colSpan = 5;
+    const row = node("tr", "");
+    row.append(cell);
+    rows.append(row);
+  }
+}
+filter.addEventListener("change", render);
+render();
+document.querySelector("#evidence").textContent = report.replayIds.length + " replayed row IDs · "
+  + report.conflicts.length + " conflicting row IDs";
+document.querySelector("#json").textContent = source;
+</script>
+</body>
+</html>

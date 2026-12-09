@@ -1,0 +1,20 @@
+[
+  {
+    "id": "psp-01",
+    "paymentReference": "pay-demo",
+    "operationReference": "refund-01",
+    "splitReference": "split-platform",
+    "account": "platform",
+    "currency": "EUR",
+    "amountMinor": 3000
+  },
+  {
+    "id": "psp-01",
+    "paymentReference": "pay-demo",
+    "operationReference": "refund-01",
+    "splitReference": "split-platform",
+    "account": "platform",
+    "currency": "EUR",
+    "amountMinor": 3000
+  }
+]

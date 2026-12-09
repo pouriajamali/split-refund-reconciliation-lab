@@ -1,0 +1,33 @@
+{
+  "orders": [
+    {
+      "id": "order-demo",
+      "currency": "EUR",
+      "amountMinor": 10000
+    }
+  ],
+  "captures": [
+    {
+      "paymentReference": "pay-demo",
+      "orderId": "order-demo",
+      "amountMinor": 10000,
+      "seller": {
+        "reference": "split-seller",
+        "account": "seller",
+        "amountMinor": 8500
+      },
+      "platform": {
+        "reference": "split-platform",
+        "account": "platform",
+        "amountMinor": 1500
+      }
+    }
+  ],
+  "refunds": [
+    {
+      "reference": "refund-01",
+      "paymentReference": "pay-demo",
+      "amountMinor": 3000
+    }
+  ]
+}

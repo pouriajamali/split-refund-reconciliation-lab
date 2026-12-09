@@ -1,0 +1,23 @@
+{
+  "totalOnlyPass": true,
+  "totalDeltaMinor": 0,
+  "replayIds": [
+    "psp-01"
+  ],
+  "accounts": [
+    {
+      "account": "platform",
+      "expectedMinor": 450,
+      "actualMinor": 3000,
+      "deltaMinor": 2550,
+      "reason": "over-debited"
+    },
+    {
+      "account": "seller",
+      "expectedMinor": 2550,
+      "actualMinor": 0,
+      "deltaMinor": -2550,
+      "reason": "missing-debit"
+    }
+  ]
+}
