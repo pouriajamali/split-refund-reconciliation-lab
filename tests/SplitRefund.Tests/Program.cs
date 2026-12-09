@@ -12,7 +12,7 @@ var row = rows[0];
 var seller = row with { Id = "seller-row", Account = "seller", SplitReference = "split-seller", AmountMinor = 2550 };
 var platform = row with { AmountMinor = 450 };
 
-var tests = new (string Name, Action Run)[]
+var baseTests = new (string Name, Action Run)[]
 {
     ("wrong-account oracle", () =>
     {
@@ -61,6 +61,7 @@ var tests = new (string Name, Action Run)[]
     ("null report element rejected", () => Reject(() => Reconciler.Run(intent, [null!])))
 };
 
+var tests = baseTests.Concat(UpgradeCases.Create()).ToArray();
 var failed = 0;
 foreach (var test in tests)
 {

@@ -3,127 +3,65 @@ namespace SplitRefund;
 
 public static class Reconciler
 {
-    public static Result Run(Intent intent, ReportRow[] rows)
+    public static Result Run(Intent intent, ReportRow[] rows, TimeProvider? clock = null)
     {
-        var expected = BuildExpected(intent).ToLookup(line => line.Key);
-        Validate.Items(rows);
-        foreach (var row in rows)
-            ValidateRow(row);
+        var asOfUtc = (clock ?? TimeProvider.System).GetUtcNow();
+        Validate.Utc(asOfUtc);
+        var (refunds, fees) = ExpectedDebits.Build(intent);
+        var history = ReportHistory.Read(rows, asOfUtc);
+        var actual = history.ActiveRows.ToLookup(row => row.Key);
+        var feeObservations = fees.OrderBy(x => x.Line.Key.PaymentReference, StringComparer.Ordinal)
+            .ThenBy(x => x.Line.IntentReference, StringComparer.Ordinal)
+            .Select(fee => ObserveFee(fee, actual[fee.Line.Key].ToArray(), asOfUtc)).ToArray();
+        var expected = refunds.Concat(feeObservations.Where(x => x.Timing != "pending").Select(x => x.Expected))
+            .ToLookup(line => line.Key);
 
-        var conflicts = new List<RowConflict>();
-        var replays = new List<string>();
-        var accepted = new List<ReportRow>();
-        foreach (var group in rows.GroupBy(row => row.Id).OrderBy(group => group.Key, StringComparer.Ordinal))
-        {
-            var variants = group.Distinct().OrderBy(row => row.PaymentReference, StringComparer.Ordinal)
-                .ThenBy(row => row.OperationReference, StringComparer.Ordinal)
-                .ThenBy(row => row.SplitReference, StringComparer.Ordinal)
-                .ThenBy(row => row.Account, StringComparer.Ordinal)
-                .ThenBy(row => row.Currency, StringComparer.Ordinal)
-                .ThenBy(row => row.AmountMinor).ToArray();
-            if (variants.Length > 1)
-                conflicts.Add(new RowConflict(group.Key, variants));
-            else
-                accepted.Add(variants[0]);
-
-            if (group.Count() > variants.Length)
-                replays.Add(group.Key);
-        }
-
-        var actual = accepted.ToLookup(row => row.Key);
         var comparisons = expected.Select(group => group.Key).Union(actual.Select(group => group.Key))
             .OrderBy(key => key.PaymentReference, StringComparer.Ordinal)
             .ThenBy(key => key.OperationReference, StringComparer.Ordinal)
+            .ThenBy(key => key.Kind, StringComparer.Ordinal)
             .ThenBy(key => key.Currency, StringComparer.Ordinal)
             .ThenBy(key => key.SplitReference, StringComparer.Ordinal)
             .ThenBy(key => key.Account, StringComparer.Ordinal)
             .Select(key => Compare(key, expected[key].ToArray(), actual[key].ToArray()))
             .ToArray();
 
-        var totals = comparisons.GroupBy(item => (
-                item.Key.PaymentReference, item.Key.OperationReference, item.Key.Currency))
-            .Select(group => new Total(group.Key.PaymentReference, group.Key.OperationReference,
-                group.Key.Currency, group.Sum(x => x.ExpectedMinor), group.Sum(x => x.ActualMinor),
-                group.Sum(x => x.DeltaMinor))).ToArray();
+        var operations = comparisons.GroupBy(item => (
+            item.Key.PaymentReference, item.Key.OperationReference, item.Key.Currency, item.Key.Kind)).ToArray();
+        var totals = operations.Select(group => new Total(group.Key.PaymentReference, group.Key.OperationReference,
+            group.Key.Currency, group.Key.Kind, group.Sum(x => x.ExpectedMinor), group.Sum(x => x.ActualMinor),
+            group.Sum(x => x.DeltaMinor))).ToArray();
 
-        return new Result("split-refund-report-v1",
-            conflicts.Count > 0 ? "incomplete" : comparisons.Any(x => x.DeltaMinor != 0) ? "differences" : "matched",
-            conflicts.Count == 0 && totals.Length > 0 && totals.All(x => x.DeltaMinor == 0),
-            totals, comparisons, replays.ToArray(), conflicts.ToArray());
-    }
-
-    private static IEnumerable<ExpectedLine> BuildExpected(Intent intent)
-    {
-        Validate.Items(intent.Orders);
-        Validate.Items(intent.Captures);
-        Validate.Items(intent.Refunds);
-        Validate.Require(intent.Refunds.Length > 0, "At least one refund is required.");
-        var orders = new Dictionary<string, Order>(StringComparer.Ordinal);
-        foreach (var order in intent.Orders)
+        bool incomplete = history.Conflicts.Length > 0 || history.CorrectionIssues.Length > 0;
+        bool different = comparisons.Any(x => x.DeltaMinor != 0);
+        var proposed = new List<JournalProposal>();
+        if (!incomplete)
         {
-            Validate.Id(order.Id);
-            Validate.Currency(order.Currency);
-            Validate.Money(order.AmountMinor);
-            Validate.Require(orders.TryAdd(order.Id, order), "Duplicate order ID.");
-        }
-
-        var captures = new Dictionary<string, Capture>(StringComparer.Ordinal);
-        var capturedOrders = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var capture in intent.Captures)
-        {
-            Validate.Id(capture.PaymentReference);
-            Validate.Id(capture.OrderId);
-            Validate.Money(capture.AmountMinor);
-            Validate.Require(capture.Seller is not null && capture.Platform is not null, "Both capture splits are required.");
-            foreach (var split in new[] { capture.Seller!, capture.Platform! })
+            foreach (var operation in operations.Where(x => x.Key.Kind == "refund"))
             {
-                Validate.Id(split.Reference);
-                Validate.Id(split.Account);
-                Validate.Money(split.AmountMinor);
+                var differences = operation.Where(x => x.DeltaMinor != 0).ToArray();
+                if (differences.Length != 2 || differences.Any(x => x.ExpectedLines.Length != 1) ||
+                    differences.Sum(x => x.DeltaMinor) != 0)
+                    continue;
+                proposed.Add(Journal.Create(differences));
             }
-
-            Validate.Require(orders.TryGetValue(capture.OrderId, out var order) &&
-                capture.AmountMinor <= order.AmountMinor, "Capture exceeds or lacks its order.");
-            Validate.Require(capture.Seller!.AmountMinor + capture.Platform!.AmountMinor == capture.AmountMinor,
-                "Capture splits do not sum to the captured amount.");
-            Validate.Require(capture.Seller.Reference != capture.Platform.Reference &&
-                capture.Seller.Account != capture.Platform.Account, "Split references and accounts must be distinct.");
-            Validate.Require(capturedOrders.Add(capture.OrderId) &&
-                captures.TryAdd(capture.PaymentReference, capture), "One capture per order with a unique payment reference is required.");
         }
 
-        var refundedPayments = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var refund in intent.Refunds)
-        {
-            Validate.Id(refund.Reference);
-            Validate.Id(refund.PaymentReference);
-            Validate.Money(refund.AmountMinor);
-            Validate.Require(captures.TryGetValue(refund.PaymentReference, out var capture) &&
-                refund.AmountMinor <= capture.AmountMinor, "Refund exceeds or lacks its capture.");
-            Validate.Require(refundedPayments.Add(refund.PaymentReference), "One refund per payment is supported in v1.");
-            Capture source = capture!;
-            var seller = (decimal)refund.AmountMinor * source.Seller.AmountMinor / source.AmountMinor;
-            Validate.Require(seller == decimal.Truncate(seller), "Fractional split is outside the v1 scenario.");
-            var sellerMinor = (long)seller;
-            var currency = orders[source.OrderId].Currency;
-            yield return Expected(source.Seller, sellerMinor, source, refund, currency);
-            yield return Expected(source.Platform, refund.AmountMinor - sellerMinor, source, refund, currency);
-        }
+        return new Result("split-refund-report-v2",
+            incomplete ? "incomplete" : different ? "differences" : "matched",
+            !incomplete && totals.Length > 0 && totals.All(x => x.DeltaMinor == 0),
+            asOfUtc, totals, comparisons, history.ReplayIds, history.Conflicts, history.Corrections,
+            history.CorrectionIssues, history.FutureRowIds, feeObservations, proposed.ToArray());
     }
 
-    private static ExpectedLine Expected(Split split, long amount, Capture capture, Refund refund, string currency) =>
-        new(new MatchKey(capture.PaymentReference, refund.Reference, split.Reference, split.Account, currency),
-            amount, capture.OrderId, refund.Reference);
-
-    private static void ValidateRow(ReportRow row)
+    private static FeeObservation ObserveFee(FeeExpectation fee, ReportRow[] rows, DateTimeOffset asOfUtc)
     {
-        Validate.Id(row.Id);
-        Validate.Id(row.PaymentReference);
-        Validate.Id(row.OperationReference);
-        Validate.Id(row.SplitReference);
-        Validate.Id(row.Account);
-        Validate.Currency(row.Currency);
-        Validate.Money(row.AmountMinor);
+        // A corrected row changes the current amount. The observation uses the active version's booking time.
+        DateTimeOffset? lastBookingUtc = rows.Length > 0 ? rows.Max(row => row.BookedAtUtc) : null;
+        string timing = lastBookingUtc.HasValue
+            ? (lastBookingUtc > fee.DueAtUtc ? "late" : "on-time")
+            : (asOfUtc < fee.DueAtUtc ? "pending" : "overdue");
+        return new FeeObservation(fee.Line, fee.RefundReference, fee.DueAtUtc, lastBookingUtc, timing);
     }
 
     private static Comparison Compare(MatchKey key, ExpectedLine[] expected, ReportRow[] actual)

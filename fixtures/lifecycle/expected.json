@@ -1,0 +1,12 @@
+{
+  "asOfUtc": "2026-01-03T00:00:00Z",
+  "status": "matched",
+  "feeTiming": "late",
+  "refundMinor": 10000,
+  "sellerMinor": 8500,
+  "platformMinor": 1500,
+  "centSellerMinor": 1,
+  "feeMinor": 75,
+  "retiredRow": "psp-original",
+  "activeReplacement": "psp-corrected"
+}

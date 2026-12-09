@@ -47,7 +47,8 @@ pre { background:#edf3ed; padding:12px; overflow:auto; max-height:23rem; border-
     <tbody id="rows"></tbody>
   </table></div>
 </section>
-<section><h2>Input evidence</h2><p id="evidence"></p>
+<section><h2>Input evidence</h2><p id="evidence"></p><p id="snapshot"></p>
+<div id="lifecycle"></div>
 <details><summary>Inspect CLI JSON</summary><pre id="json"></pre></details></section>
 </main>
 <script type="application/json" id="report">/* REPORT_JSON */</script>
@@ -73,7 +74,9 @@ function card(label, value, alert = false) {
   summary.append(div);
 }
 const count = report.comparisons.filter(x => x.deltaMinor !== 0).length;
-card("Totals-only check", report.status === "incomplete" ? "Incomplete" : report.totalOnlyPass ? "Passed" : "Differences");
+const total = report.totals.length === 1 ? report.totals[0] : null;
+card("Totals-only check", report.status === "incomplete" ? "Incomplete" : report.totalOnlyPass
+  ? (total ? "Passed · " + format(total.deltaMinor, total.currency) + " delta" : "Passed") : "Differences");
 card("Account-level result", report.status === "matched" ? "Matched" : report.status === "incomplete" ? "Incomplete" : count + " differences", report.status !== "matched");
 const rows = document.querySelector("#rows");
 const filter = document.querySelector("#differences");
@@ -85,7 +88,7 @@ function render() {
     if (item.deltaMinor !== 0) tr.className = "issue";
     const key = item.key;
     const cell = node("td", "");
-    cell.append(node("strong", key.account), node("p", key.operationReference + " / " + key.splitReference));
+    cell.append(node("strong", key.account), node("p", key.operationReference + " / " + key.splitReference + " · " + key.kind));
     const finding = node("td", item.reason.replaceAll("-", " "));
     if (item.expectedLines.length || item.reportRows.length) {
       const details = node("details", "");
@@ -110,6 +113,19 @@ filter.addEventListener("change", render);
 render();
 document.querySelector("#evidence").textContent = report.replayIds.length + " replayed row IDs · "
   + report.conflicts.length + " conflicting row IDs";
+document.querySelector("#snapshot").textContent = "Report as of " + report.asOfUtc;
+const lifecycle = document.querySelector("#lifecycle");
+function evidence(label, items) {
+  if (!items.length) return;
+  const details = node("details", "");
+  details.append(node("summary", label), node("pre", JSON.stringify(items, null, 2)));
+  lifecycle.append(details);
+}
+evidence("Fee booking timing · " + report.fees.map(fee => fee.timing).join(", "), report.fees);
+evidence("Corrections · " + report.corrections.length, report.corrections);
+evidence("Correction issues · " + report.correctionIssues.length, report.correctionIssues);
+evidence("Conflicting row IDs · " + report.conflicts.length, report.conflicts);
+evidence("Proposed journals · " + report.journalProposals.length + " for review", report.journalProposals);
 document.querySelector("#json").textContent = source;
 </script>
 </body>

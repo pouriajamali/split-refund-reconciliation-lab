@@ -1,0 +1,74 @@
+[
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-01T00:00:00Z",
+    "id": "psp-original",
+    "operationReference": "refund-01",
+    "splitReference": "split-platform",
+    "account": "platform",
+    "amountMinor": 3000
+  },
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-03T00:00:00Z",
+    "id": "psp-corrected",
+    "operationReference": "refund-01",
+    "splitReference": "split-platform",
+    "account": "platform",
+    "amountMinor": 450,
+    "replacesId": "psp-original"
+  },
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-03T00:00:00Z",
+    "id": "psp-seller-01",
+    "operationReference": "refund-01",
+    "splitReference": "split-seller",
+    "account": "seller",
+    "amountMinor": 2550
+  },
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-01T00:00:00Z",
+    "id": "psp-seller-cent",
+    "operationReference": "refund-02",
+    "splitReference": "split-seller",
+    "account": "seller",
+    "amountMinor": 1
+  },
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-01T00:00:00Z",
+    "id": "psp-seller-03",
+    "operationReference": "refund-03",
+    "splitReference": "split-seller",
+    "account": "seller",
+    "amountMinor": 5949
+  },
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-01T00:00:00Z",
+    "id": "psp-platform-03",
+    "operationReference": "refund-03",
+    "splitReference": "split-platform",
+    "account": "platform",
+    "amountMinor": 1050
+  },
+  {
+    "paymentReference": "pay-demo",
+    "currency": "EUR",
+    "bookedAtUtc": "2026-01-03T00:00:00Z",
+    "id": "psp-fee",
+    "operationReference": "fee-01",
+    "splitReference": "split-fee",
+    "account": "platform",
+    "amountMinor": 75,
+    "kind": "fee"
+  }
+]

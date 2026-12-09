@@ -1,0 +1,57 @@
+{
+  "orders": [
+    {
+      "id": "order-demo",
+      "currency": "EUR",
+      "amountMinor": 10000
+    }
+  ],
+  "captures": [
+    {
+      "paymentReference": "pay-demo",
+      "orderId": "order-demo",
+      "amountMinor": 10000,
+      "seller": {
+        "reference": "split-seller",
+        "account": "seller",
+        "amountMinor": 8500
+      },
+      "platform": {
+        "reference": "split-platform",
+        "account": "platform",
+        "amountMinor": 1500
+      }
+    }
+  ],
+  "refunds": [
+    {
+      "reference": "refund-01",
+      "paymentReference": "pay-demo",
+      "amountMinor": 3000,
+      "sequence": 1
+    },
+    {
+      "reference": "refund-02",
+      "paymentReference": "pay-demo",
+      "amountMinor": 1,
+      "sequence": 2
+    },
+    {
+      "reference": "refund-03",
+      "paymentReference": "pay-demo",
+      "amountMinor": 6999,
+      "sequence": 3
+    }
+  ],
+  "fees": [
+    {
+      "reference": "fee-01",
+      "paymentReference": "pay-demo",
+      "refundReference": "refund-01",
+      "splitReference": "split-fee",
+      "account": "platform",
+      "amountMinor": 75,
+      "dueAtUtc": "2026-01-02T00:00:00Z"
+    }
+  ]
+}
