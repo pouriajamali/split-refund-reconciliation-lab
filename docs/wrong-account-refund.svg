@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" role="img" aria-labelledby="title summary">
+  <!-- Copyright (c) 2026 Pouria Jamali. SPDX-License-Identifier: MIT -->
+  <title id="title">Wrong-account refund in the synthetic reference case</title>
+  <desc id="summary">Expected and PSP-reported refunds both total 30 euros. The seller was expected to debit 25.50 euros and was debited zero. The platform was expected to debit 4.50 euros and was debited 30.</desc>
+  <rect x="1" y="1" width="718" height="338" rx="22" fill="#f6f7ef" stroke="#c6d3cc" stroke-width="2"/>
+  <g font-family="system-ui,Segoe UI,Arial,sans-serif">
+    <text x="32" y="45" font-size="20" font-weight="650" fill="#244a3e">Refund reconciliation · synthetic fixture</text>
+    <text x="32" y="90" font-size="32" font-weight="750" fill="#132d24">€30 both ways. Two account differences.</text>
+    <rect x="30" y="113" width="660" height="203" rx="12" fill="#fff" stroke="#c6d3cc"/>
+    <rect x="31" y="161" width="658" height="100" fill="#fff2eb"/>
+    <rect x="31" y="161" width="5" height="100" fill="#ac4429"/>
+    <path d="M31 161h658M31 211h658M31 261h658" fill="none" stroke="#d8ded9"/>
+    <g font-size="22" font-weight="650" fill="#37594e">
+      <text x="49" y="145">Account</text>
+      <text x="328" y="145" text-anchor="end">Expected</text>
+      <text x="492" y="145" text-anchor="end">PSP report</text>
+      <text x="669" y="145" text-anchor="end">Difference</text>
+    </g>
+    <g font-size="26" font-weight="650" fill="#162f26">
+      <text x="49" y="194">Seller</text><text x="328" y="194" text-anchor="end">€25.50</text><text x="492" y="194" text-anchor="end">€0.00</text>
+      <text x="49" y="244">Platform</text><text x="328" y="244" text-anchor="end">€4.50</text><text x="492" y="244" text-anchor="end">€30.00</text>
+      <text x="49" y="296">Total</text><text x="328" y="296" text-anchor="end">€30.00</text><text x="492" y="296" text-anchor="end">€30.00</text>
+    </g>
+    <g font-size="26" font-weight="700" text-anchor="end">
+      <text x="669" y="194" fill="#8c2e1c">−€25.50</text>
+      <text x="669" y="244" fill="#8c2e1c">+€25.50</text>
+      <text x="669" y="296" fill="#125344">€0.00</text>
+    </g>
+  </g>
+</svg>

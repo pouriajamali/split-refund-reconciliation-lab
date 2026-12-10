@@ -1,12 +1,16 @@
 # Split Refund Reconciliation Lab
 
-A C# / .NET 10 lab that detects wrong-account marketplace refund debits even when the refund total matches. Author and maintainer **Pouria Jamali**. MIT licensed.
+A marketplace refund can balance to the cent and still debit the wrong account. This C# / .NET 10 lab compares intended refund splits with booked payment service provider (PSP) rows and shows which accounts the PSP report debited.
 
-A EUR 100 capture allocates EUR 85 to the seller and EUR 15 to the platform. A EUR 30 refund should debit EUR 25.50 and EUR 4.50 respectively. The synthetic PSP report debits EUR 30 from the platform. The totals-only check passes. Account comparison finds a missing seller debit of EUR 25.50 and a platform over-debit of EUR 25.50.
+[Latest release](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/latest) · [Download the offline HTML demo](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/download/v1.1.0/wrong-account.html) · [Run the Quickstart](#quickstart)
+
+![A €30 refund totals €30 on both sides. The seller is under-debited by €25.50 and the platform is over-debited by €25.50.](docs/wrong-account-refund.svg)
+
+In the reference case, a €100 capture allocates €85 to the seller and €15 to the platform. The €30 refund should debit €25.50 from the seller and €4.50 from the platform. The synthetic PSP report debits the full €30 from the platform. The totals-only check passes. Account reconciliation reports both discrepancies and shows their contributing rows.
 
 ## Quickstart
 
-From a fresh source archive or checkout with .NET SDK 10.0.303 or a compatible later .NET 10 SDK allowed by global.json, run:
+From a fresh source archive or checkout with .NET SDK 10.0.303 or a compatible later .NET 10 SDK selected by [global.json](global.json), run the local checks and generate the two demos. The CLI and tests require no external NuGet packages.
 
 ```powershell
 dotnet run --project tests/SplitRefund.Tests -c Release
@@ -14,22 +18,36 @@ dotnet run --project src/SplitRefund -c Release -- reconcile fixtures/wrong-acco
 dotnet run --project src/SplitRefund -c Release -- reconcile fixtures/lifecycle/intent.json fixtures/lifecycle/psp.json --as-of 2026-01-03T00:00:00Z --html lifecycle.html
 ```
 
-The commands write JSON to stdout. The wrong-account example exits **2** for the deliberate differences. The lifecycle example exits **0**. Open either HTML file to compare the two columns, filter differences or inspect the rows and CLI JSON offline. Pick a fresh HTML filename on each run. Exit **1** indicates incomplete evidence, invalid input or an output failure. An incomplete report can contain provisional comparisons.
+The two `reconcile` commands print JSON. The wrong-account demo exits **2** for the deliberate discrepancy. The corrected lifecycle exits **0**. Exit **1** indicates incomplete evidence, invalid input or an output failure. An incomplete report can contain provisional comparisons.
 
-The release ZIP also includes `app/SplitRefund.dll`, which runs with the .NET 10 runtime. Replace the `dotnet run --project src/SplitRefund -c Release --` prefix above with `dotnet app/SplitRefund.dll`. The prebuilt demo files are in `demo/`.
+Open either generated HTML file locally to compare expected and reported debits, filter differences and inspect the original evidence. Use fresh HTML filenames on each run.
 
-| Scenario | Inputs and independently specified result |
+**Run with the .NET 10 runtime.** Extract the [v1.1.0 ZIP](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/download/v1.1.0/split-refund-reconciliation-lab-v1.1.0.zip) and replace the command prefix `dotnet run --project src/SplitRefund -c Release --` with `dotnet app/SplitRefund.dll`. The ready-to-open demos are in `demo/`. Check the download against the [checksums in a GitHub-signed commit](https://github.com/pouriajamali/split-refund-reconciliation-lab/blob/14272379216db918fe033c3d41a483bc12c62269/v1.1.0-SHA256SUMS.txt).
+
+## Trace the evidence
+
+| Scenario | Inputs, expected result and tests |
 | --- | --- |
-| Wrong-account debit with a replayed row | [Expected intent](fixtures/wrong-account/intent.json) · [PSP rows](fixtures/wrong-account/psp.json) · [Oracle](fixtures/wrong-account/expected.json) · [Tests](tests/SplitRefund.Tests/Program.cs) |
-| Three partial refunds, a one-cent allocation, late fee and correcting report | [Expected intent](fixtures/lifecycle/intent.json) · [PSP rows](fixtures/lifecycle/psp.json) · [Oracle](fixtures/lifecycle/expected.json) · [Tests](tests/SplitRefund.Tests/UpgradeCases.cs) |
+| Wrong-account debit and an exact replay | [Intent](fixtures/wrong-account/intent.json) · [PSP rows](fixtures/wrong-account/psp.json) · [Expected result](fixtures/wrong-account/expected.json) · [Tests](tests/SplitRefund.Tests/Program.cs) |
+| Three partial refunds, a one-cent allocation, a late fee and a correcting report | [Intent](fixtures/lifecycle/intent.json) · [PSP rows](fixtures/lifecycle/psp.json) · [Expected result](fixtures/lifecycle/expected.json) · [Tests](tests/SplitRefund.Tests/UpgradeCases.cs) · [Download the lifecycle demo](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/download/v1.1.0/lifecycle.html) |
 
-## Input and evidence
+[v1.0.0](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/tag/v1.0.0) is the original account-level MVP. [v1.1.0](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/tag/v1.1.0) adds cumulative partial refunds, fee timing, explicit replacements and journal proposals. The [decision record](docs/ADR-001-account-level-reconciliation.md) explains the matching and correction rules.
 
-- Files use strict JSON. Each input is limited to 2 MiB and each list to 1,000 records. Use positive integers up to 10¹² in the currency's minor units. Currency codes isolate scopes. Currency conversion and currency-specific amount validation are outside this profile.
-- The intent stream carries orders, one capture per order with two distinct splits, and refunds linked to each capture. Multiple partial refunds have distinct positive sequences per payment. Cumulative integer allocation assigns the nearest minor unit to the seller target, breaking exact ties in its favor. Each refund posts the increment from the previous target and the platform carries the complementary amount.
-- The report stream uses payment, operation, split, balance account, currency and booking kind. IDs are immutable per observed version. Identical repeats contribute once. Changed payloads sharing an ID make the result incomplete. The lab compares debit magnitudes and reports signed actual-minus-expected differences.
-- Fees are separately keyed, linked to a refund and evaluated at the UTC cutoff. Missing fees become overdue at the due instant. Booking timing describes the latest active row on the fee key, independently of amount agreement. A replacement explicitly references an earlier booked ID in the same payment, operation, currency and kind. Only the final observed row of a valid chain contributes. Corrections that alter the account or split remain visible in the version history.
-- The optional `--as-of` uses an explicit UTC timestamp. The default is the local process's current UTC instant. Undated refund rows from v1 are assumed visible at every cutoff. The as-of switch filters report bookings. The supplied intent is assumed to be the authoritative intent for that cutoff.
-- When both sides of a refund redistribution are known and the total agrees, the output includes balanced journal proposals marked `review-required`. The lab only reads files and generates evidence. See the [Ledger check](docs/ledger-connection.md) for the separate executable test against a fresh synthetic LAB/scale2 book.
+## Input contract and limits
 
-The [decision record](docs/ADR-001-account-level-reconciliation.md) explains matching and correction trade-offs. The normalized profile takes field cues from [Adyen split refunds](https://docs.adyen.com/marketplaces/split-transactions/split-refunds) and the [Balance Platform Accounting Report](https://docs.adyen.com/marketplaces/reports-and-fees/balance-platform-accounting-report/). The fixtures model already-booked debits using synthetic identifiers and an explicit lab correction convention. They do not certify coverage of native Adyen reports, APIs or accounting treatment.
+- Files use strict JSON. Each input is limited to 2 MiB and each list to 1,000 records. Amounts are positive integers up to 10¹² in the currency's minor units. Currency codes isolate scopes. Currency conversion and currency-specific amount validation are outside this profile.
+- Intent includes orders, one capture per order with two distinct splits, and refunds linked to each capture. Multiple partial refunds have distinct positive sequences per payment and cannot exceed the capture. The cumulative seller target rounds to the nearest minor unit, with exact ties assigned to the seller. Each refund uses the increase from the prior target, and the platform receives the remainder of the allocation.
+- Report rows match on payment, operation, split, balance account, currency and booking kind. An exact repeat contributes once. Different payloads with the same ID make the result incomplete. Deltas are reported debit minus expected debit.
+- Fees have separate keys, refer to a refund and become overdue at the UTC due instant if missing. Timing uses the latest active booking independently of amount agreement. A correcting row explicitly references an earlier booked ID in the same payment, operation, currency and kind. The latest row in a valid chain contributes to the total, with earlier versions retained in the evidence.
+- `--as-of` filters report bookings at the supplied UTC cutoff and defaults to the current UTC instant. Undated v1 refund rows are visible at every cutoff. The supplied intent is assumed authoritative for that cutoff.
+- When exactly two expected refund lines differ, their deltas sum to zero, and the report evidence is complete, the CLI can propose a balanced reclassification marked `review-required`. The CLI reads files and generates evidence. The separate [Ledger check](docs/ledger-connection.md) exercises the proposal against a fresh synthetic LAB/scale2 book.
+
+The fixtures model booked debits with synthetic identifiers and a lab-specific correction convention. They do not certify coverage of native Adyen reports, APIs or accounting treatment. The normalized fields take cues from [Adyen split refunds](https://docs.adyen.com/marketplaces/split-transactions/split-refunds) and the [Balance Platform Accounting Report](https://docs.adyen.com/marketplaces/reports-and-fees/balance-platform-accounting-report/).
+
+## Feedback and contributions
+
+Use [GitHub Issues](https://github.com/pouriajamali/split-refund-reconciliation-lab/issues) for usage questions, reproducible bugs and proposed changes. Include the release or commit, SDK version, commands, expected and actual behavior, and a small synthetic fixture where possible. For a proposed code or documentation change, describe the local check that would verify it.
+
+Keep payment records, credentials and vulnerability details out of public issues. This repository currently has no published private vulnerability reporting channel. Support is limited to questions and evidence about the documented synthetic lab.
+
+**Author and maintainer** · Pouria Jamali · [MIT license](LICENSE)
