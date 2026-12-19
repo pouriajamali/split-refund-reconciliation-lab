@@ -1,5 +1,14 @@
 # Split Refund Reconciliation Lab
 
+<!-- portfolio-case-P1 -->
+## Settlement batch closure
+
+Bank + gateway → evidence manifest → Operations close → correction follow-up.
+
+[Offline demo and local checks](examples/settlement-close/README.md) · [Design decision](examples/settlement-close/ADR.md) · [Case study](examples/settlement-close/ARTICLE.md)
+
+Author and maintainer: [Pouria Jamali](https://github.com/pouriajamali).
+
 A marketplace refund can balance to the cent and still debit the wrong account. This C# / .NET 10 lab compares intended refund splits with booked payment service provider (PSP) rows and shows which accounts the PSP report debited.
 
 [Latest release](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/latest) · [Download the offline HTML demo](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/download/v1.1.0/wrong-account.html) · [Run the Quickstart](#quickstart)

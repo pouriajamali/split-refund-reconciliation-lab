@@ -1,0 +1,48 @@
+{
+  "steps": [
+    [
+      "Held",
+      "missing-fragment",
+      true
+    ],
+    [
+      "Held",
+      "invalid-evidence",
+      true
+    ],
+    [
+      "Ready",
+      "complete-and-reconciled",
+      true
+    ],
+    [
+      "Ready",
+      "duplicate",
+      true
+    ],
+    [
+      "Ready",
+      "approval-mismatch",
+      true
+    ],
+    [
+      "Closed",
+      "operations-approved",
+      true
+    ],
+    [
+      "Closed",
+      "duplicate",
+      true
+    ],
+    [
+      "Closed",
+      "follow-up-opened",
+      true
+    ]
+  ],
+  "bankMinor": 100000,
+  "gatewayMinor": 100000,
+  "originalReceiptUnchanged": true,
+  "ledgerPostingAllowed": false
+}

@@ -1,0 +1,21 @@
+{
+  "batchId": "synthetic-eur-1000",
+  "currency": "EUR",
+  "required": {
+    "bank": {
+      "source": "bank",
+      "version": 1,
+      "sha256": "9564463550eb6e781f0856d4ea1da2c31db6cf8ed05486da71cc6a56f9c80624"
+    },
+    "gateway": {
+      "source": "gateway",
+      "version": 1,
+      "sha256": "2cd214d572cd0baadf1be16b7079f4d57c870e5b51a40651c6b5752098b49940"
+    },
+    "adjustments": {
+      "source": "gateway",
+      "version": 1,
+      "sha256": "4b7844d5f64ceb94817c15cc6999108ecd6ae17a42abf487b0d83a9b987315dd"
+    }
+  }
+}

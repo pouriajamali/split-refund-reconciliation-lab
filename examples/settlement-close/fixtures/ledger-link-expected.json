@@ -1,0 +1,7 @@
+{
+  "settlementCurrency":"EUR",
+  "ledgerUnit":"LAB",
+  "ledgerScale":2,
+  "verdict":"linked-evidence-only",
+  "postsAllowed":false
+}
