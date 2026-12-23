@@ -1,5 +1,7 @@
 # Split Refund Reconciliation Lab
 
+[Settlement batch closure · v1.2.0](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/tag/v1.2.0) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 <!-- portfolio-case-P1 -->
 ## Settlement batch closure
 
@@ -57,6 +59,6 @@ The fixtures model booked debits with synthetic identifiers and a lab-specific c
 
 Use [GitHub Issues](https://github.com/pouriajamali/split-refund-reconciliation-lab/issues) for usage questions, reproducible bugs and proposed changes. Include the release or commit, SDK version, commands, expected and actual behavior, and a small synthetic fixture where possible. For a proposed code or documentation change, describe the local check that would verify it.
 
-Keep payment records, credentials and vulnerability details out of public issues. This repository currently has no published private vulnerability reporting channel. Support is limited to questions and evidence about the documented synthetic lab.
+Keep payment records, credentials and vulnerability details out of public issues. Use the [private reporting instructions](SECURITY.md) for sensitive findings. Support is limited to questions and evidence about the documented synthetic lab.
 
 **Author and maintainer** · Pouria Jamali · [MIT license](LICENSE)
