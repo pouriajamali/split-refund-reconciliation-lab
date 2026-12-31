@@ -1,0 +1,78 @@
+[
+  {
+    "receiptId": "3a13c2ed109136337da2ce1a804398d9075ff7e9fcbebfef3f39e6080a941808",
+    "id": "amend-2",
+    "version": 2,
+    "previousId": null,
+    "currency": "EUR",
+    "unit": "minor",
+    "scale": 2,
+    "entries": [
+      {
+        "account": "holding",
+        "amount": -375
+      },
+      {
+        "account": "platform",
+        "amount": 375
+      }
+    ]
+  },
+  {
+    "receiptId": "3a13c2ed109136337da2ce1a804398d9075ff7e9fcbebfef3f39e6080a941808",
+    "id": "amend-2",
+    "version": 2,
+    "previousId": null,
+    "currency": "EUR",
+    "unit": "minor",
+    "scale": 2,
+    "entries": [
+      {
+        "account": "holding",
+        "amount": -375
+      },
+      {
+        "account": "platform",
+        "amount": 375
+      }
+    ]
+  },
+  {
+    "receiptId": "3a13c2ed109136337da2ce1a804398d9075ff7e9fcbebfef3f39e6080a941808",
+    "id": "amend-3",
+    "version": 3,
+    "previousId": "amend-2",
+    "currency": "EUR",
+    "unit": "minor",
+    "scale": 2,
+    "entries": [
+      {
+        "account": "seller",
+        "amount": -450
+      },
+      {
+        "account": "platform",
+        "amount": 450
+      }
+    ]
+  },
+  {
+    "receiptId": "3a13c2ed109136337da2ce1a804398d9075ff7e9fcbebfef3f39e6080a941808",
+    "id": "amend-2",
+    "version": 2,
+    "previousId": null,
+    "currency": "EUR",
+    "unit": "minor",
+    "scale": 2,
+    "entries": [
+      {
+        "account": "holding",
+        "amount": -375
+      },
+      {
+        "account": "platform",
+        "amount": 375
+      }
+    ]
+  }
+]

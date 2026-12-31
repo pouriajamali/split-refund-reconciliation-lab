@@ -1,13 +1,13 @@
 # Split Refund Reconciliation Lab
 
-[Settlement batch closure · v1.2.0](https://github.com/pouriajamali/split-refund-reconciliation-lab/releases/tag/v1.2.0) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Settlement batch closure · v1.3.0](examples/settlement-close/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 <!-- portfolio-case-P1 -->
 ## Settlement batch closure
 
-Bank + gateway → evidence manifest → Operations close → correction follow-up.
+Bank and gateway evidence lead to an Operations close. A later correction can move a debit to the wrong account even when the adjustment total stays fixed. The offline example pins the account allocation to the close receipt and reports each account difference separately as corrections arrive.
 
-[Offline demo and local checks](examples/settlement-close/README.md) · [Design decision](examples/settlement-close/ADR.md) · [Case study](examples/settlement-close/ARTICLE.md)
+[Offline demo and local checks](examples/settlement-close/README.md#account-corrections) · [Upgrade guide](examples/settlement-close/README.md#upgrade-from-v120) · [Design decision](examples/settlement-close/ADR.md)
 
 Author and maintainer: [Pouria Jamali](https://github.com/pouriajamali).
 
